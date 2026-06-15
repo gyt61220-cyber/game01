@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Memory Match — NexPlay</title>
+  <style>
+    :root {
+      --bg:      #0c0c0e;
+      --surface: #141419;
+      --elevated:#1a1a23;
+      --border:  #22222b;
+      --text:    #e8e8f0;
+      --muted:   #8888aa;
+      --green:   #4caf50;
+      --cyan:    #00bcd4;
+      --orange:  #ff9800;
+      --purple:  #9c27b0;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    /* Stats bar */
+    .stats-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .stat-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 16px;
+      text-align: center;
+      min-width: 80px;
+    }
+    .stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+    .stat-val.timer-warn { color: var(--orange); }
+    .stat-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Card grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 380px;
+      margin-bottom: 20px;
+    }
+
+    /* Individual card — 3D flip */
+    .card {
+      aspect-ratio: 1;
+      cursor: pointer;
+      perspective: 600px;
+      position: relative;
+    }
+    .card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 8px;
+    }
+    .card.flipped .card-inner,
+    .card.matched .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-back {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 22px;
+      color: var(--border);
+      transition: border-color 0.2s;
+    }
+    .card:hover:not(.flipped):not(.matched) .card-back {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+    .card-front {
+      background: var(--elevated);
+      border: 1px solid #2a2a3a;
+      font-size: 30px;
+      transform: rotateY(180deg);
+    }
+    .card.matched .card-front {
+      border-color: var(--green);
+      background: rgba(76,175,80,0.1);
+      box-shadow: 0 0 12px rgba(76,175,80,0.35);
+      animation: matchPop 0.4s ease;
+    }
+    @keyframes matchPop {
+      0%   { transform: rotateY(180deg) scale(1); }
+      50%  { transform: rotateY(180deg) scale(1.12); }
+      100% { transform: rotateY(180deg) scale(1); }
+    }
+    .card.wrong .card-front {
+      border-color: #f44336;
+      animation: wrongShake 0.3s ease;
+    }
+    @keyframes wrongShake {
+      0%,100% { transform: rotateY(180deg) translateX(0); }
+      25%     { transform: rotateY(180deg) translateX(-6px); }
+      75%     { transform: rotateY(180deg) translateX(6px); }
+    }
+
+    /* Status / completion */
+    #game-status {
+      font-size: 14px;
+      color: var(--muted);
+      text-align: center;
+      min-height: 20px;
+      margin-bottom: 16px;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+    #game-status.win { color: var(--green); font-size: 16px; }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 380px;
+    }
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.5px;
+    }
+    .btn-restart {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-restart:hover { border-color: var(--cyan); color: var(--cyan); }
+    .btn-claim {
+      background: var(--green);
+      color: #000;
+      display: none;
+    }
+    .btn-claim:hover { background: #66bb6a; }
+    .btn-claim.show { display: flex; align-items: center; justify-content: center; gap: 6px; }
+
+    /* XP result banner */
+    .xp-banner {
+      margin-top: 16px;
+      background: rgba(0,188,212,0.08);
+      border: 1px solid rgba(0,188,212,0.25);
+      border-radius: 8px;
+      padding: 14px 20px;
+      text-align: center;
+      width: 100%;
+      max-width: 380px;
+      display: none;
+      animation: fadeInUp 0.4s ease;
+    }
+    .xp-banner.show { display: block; }
+    .xp-big {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--cyan);
+    }
+    .xp-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 400px) {
+      .card-grid { gap: 7px; }
+      .card-front { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Memory Match</h1>
+  <div class="subtitle">Flip &amp; Match All 8 Pairs · Earn XP</div>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-chip">
+      <div class="stat-val" id="stat-pairs">0/8</div>
+      <div class="stat-label">Pairs</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-val" id="stat-moves">0</div>
+      <div class="stat-label">Moves</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-val" id="stat-timer">0s</div>
+      <div class="stat-label">Time</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-val" id="stat-xp" style="color:var(--purple)">—</div>
+      <div class="stat-label">XP Reward</div>
+    </div>
+  </div>
+
+  <!-- Card Grid -->
+  <div class="card-grid" id="card-grid"></div>
+
+  <!-- Status -->
+  <div id="game-status">Flip two cards to start matching!</div>
+
+  <!-- Controls -->
+  <div class="btn-row">
+    <button class="btn btn-restart" id="btn-restart">Shuffle & Restart</button>
+    <button class="btn btn-claim show" id="btn-claim" style="display:none">🎯 Claim XP</button>
+  </div>
+
+  <!-- XP Banner -->
+  <div class="xp-banner" id="xp-banner">
+    <div class="xp-big" id="xp-amount-display">+0 XP</div>
+    <div class="xp-sub" id="xp-desc">Awarded to your account!</div>
+  </div>
+
+  <script>
+    // ---- Card Definitions (8 emoji pairs) ----
+    const EMOJIS = ['🚀','🎸','🐉','🌊','⚡','🔮','🎯','💎'];
+
+    let cards        = [];
+    let flipped      = [];
+    let matched      = 0;
+    let moves        = 0;
+    let locked       = false;
+    let gameStarted  = false;
+    let gameOver     = false;
+    let timerVal     = 0;
+    let timerHandle  = null;
+    let earnedXP     = 0;
+    let xpClaimed    = false;
+
+    const gridEl     = document.getElementById('card-grid');
+    const statusEl   = document.getElementById('game-status');
+    const statPairs  = document.getElementById('stat-pairs');
+    const statMoves  = document.getElementById('stat-moves');
+    const statTimer  = document.getElementById('stat-timer');
+    const statXP     = document.getElementById('stat-xp');
+    const btnRestart = document.getElementById('btn-restart');
+    const btnClaim   = document.getElementById('btn-claim');
+    const xpBanner   = document.getElementById('xp-banner');
+    const xpAmountEl = document.getElementById('xp-amount-display');
+    const xpDescEl   = document.getElementById('xp-desc');
+
+    // ---- Build & Shuffle ----
+    function buildGame() {
+      clearInterval(timerHandle);
+      flipped   = [];
+      matched   = 0;
+      moves     = 0;
+      locked    = false;
+      gameStarted = false;
+      gameOver  = false;
+      timerVal  = 0;
+      xpClaimed = false;
+      earnedXP  = 0;
+
+      statPairs.textContent  = '0/8';
+      statMoves.textContent  = '0';
+      statTimer.textContent  = '0s';
+      statXP.textContent     = '—';
+      statTimer.classList.remove('timer-warn');
+      statusEl.textContent   = 'Flip two cards to start matching!';
+      statusEl.className     = '';
+      btnClaim.style.display = 'none';
+      xpBanner.classList.remove('show');
+      btnClaim.disabled      = false;
+      btnClaim.textContent   = '🎯 Claim XP';
+
+      // Shuffle pairs
+      const deck = [...EMOJIS, ...EMOJIS]
+        .map((v, i) => ({ v, sort: Math.random() }))
+        .sort((a, b) => a.sort - b.sort)
+        .map(o => o.v);
+
+      gridEl.innerHTML = '';
+      cards = [];
+
+      deck.forEach((emoji, idx) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.dataset.idx = idx;
+        card.dataset.val = emoji;
+        card.innerHTML = `
+          <div class="card-inner">
+            <div class="card-face card-back">◈</div>
+            <div class="card-face card-front">${emoji}</div>
+          </div>`;
+        card.addEventListener('click', onCardClick);
+        gridEl.appendChild(card);
+        cards.push(card);
+      });
+    }
+
+    function onCardClick(e) {
+      const card = e.currentTarget;
+      if (locked || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+      if (gameOver) return;
+
+      // Start timer on first flip
+      if (!gameStarted) {
+        gameStarted = true;
+        timerHandle = setInterval(() => {
+          timerVal++;
+          statTimer.textContent = timerVal + 's';
+          if (timerVal >= 60) statTimer.classList.add('timer-warn');
+        }, 1000);
+      }
+
+      card.classList.add('flipped');
+      flipped.push(card);
+
+      if (flipped.length === 2) {
+        moves++;
+        statMoves.textContent = moves;
+        locked = true;
+        checkMatch();
+      }
+    }
+
+    function checkMatch() {
+      const [a, b] = flipped;
+      if (a.dataset.val === b.dataset.val) {
+        // Match!
+        setTimeout(() => {
+          a.classList.add('matched');
+          b.classList.add('matched');
+          a.classList.remove('flipped');
+          b.classList.remove('flipped');
+          flipped = [];
+          locked  = false;
+          matched++;
+          statPairs.textContent = `${matched}/8`;
+          statusEl.textContent  = `Match! ${8 - matched} pairs remaining.`;
+          if (matched === 8) onGameComplete();
+        }, 350);
+      } else {
+        // No match — shake, then flip back
+        setTimeout(() => {
+          a.classList.add('wrong');
+          b.classList.add('wrong');
+        }, 100);
+        setTimeout(() => {
+          a.classList.remove('flipped', 'wrong');
+          b.classList.remove('flipped', 'wrong');
+          flipped = [];
+          locked  = false;
+        }, 900);
+      }
+    }
+
+    function onGameComplete() {
+      clearInterval(timerHandle);
+      gameOver = true;
+
+      // XP calculation: base 75, -1 per extra move beyond 8 (perfect), -0.5 per second over 30s
+      const perfectMoves = 8;
+      const movePenalty  = Math.max(0, moves - perfectMoves);
+      const timePenalty  = Math.max(0, timerVal - 30);
+      earnedXP = Math.max(10, Math.round(75 - movePenalty * 2 - timePenalty * 0.5));
+
+      statXP.textContent     = `+${earnedXP}`;
+      statXP.style.color     = 'var(--cyan)';
+      statusEl.textContent   = `All pairs matched! You earned +${earnedXP} XP! 🎉`;
+      statusEl.className     = 'win';
+
+      btnClaim.style.display = 'flex';
+      btnClaim.textContent   = `🎯 Claim +${earnedXP} XP`;
+    }
+
+    // ---- Claim XP ----
+    btnClaim.addEventListener('click', () => {
+      if (xpClaimed || !gameOver) return;
+      xpClaimed = true;
+      btnClaim.disabled = true;
+      btnClaim.textContent = '✓ XP Claimed!';
+
+      window.parent.postMessage({
+        type:   'NEXPLAY_AWARD_XP',
+        amount: earnedXP,
+        reason: `Memory Match (${moves} moves, ${timerVal}s)`,
+      }, '*');
+
+      xpAmountEl.textContent = `+${earnedXP} XP`;
+      const perfLabel = moves <= 10 ? '⚡ Perfect run!' : moves <= 16 ? '👍 Great job!' : '🎮 Completed!';
+      xpDescEl.textContent   = `${perfLabel} ${moves} moves · ${timerVal} seconds`;
+      xpBanner.classList.add('show');
+    });
+
+    // ---- Restart ----
+    btnRestart.addEventListener('click', buildGame);
+
+    // ---- Init ----
+    buildGame();
+  </script>
+
+</body>
+</html>

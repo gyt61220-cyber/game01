@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexPlay — Multi-Game Portal</title>
+  <meta name="description" content="NexPlay: Premium dark-themed multiplayer game portal. Play Tic-Tac-Toe, Memory Match, and more. Earn XP, level up, and chat live." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2300bcd4'/><text x='16' y='22' text-anchor='middle' font-size='18'>🎮</text></svg>" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<!-- ================================================================
+     AUTH GATE
+     ================================================================ -->
+<div id="auth-gate">
+  <div class="auth-orb auth-orb-1"></div>
+  <div class="auth-orb auth-orb-2"></div>
+
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-mark">
+        <div class="auth-logo-icon">🎮</div>
+        NexPlay
+      </div>
+      <div class="auth-logo-sub">Multi-Game Portal Network</div>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login">Login</button>
+      <button class="auth-tab" id="tab-signup">Sign Up</button>
+    </div>
+
+    <div class="auth-error"></div>
+    <div class="auth-success"></div>
+
+    <!-- Login Form -->
+    <form id="form-login">
+      <div class="form-group">
+        <label class="form-label" for="login-email">Email</label>
+        <input class="form-input" type="email" id="login-email" placeholder="player@nexplay.gg" required autocomplete="email" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="login-password">Password</label>
+        <input class="form-input" type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password" />
+      </div>
+      <button class="btn-primary" type="submit">Enter Portal</button>
+    </form>
+
+    <!-- Signup Form -->
+    <form id="form-signup" class="hidden">
+      <div class="form-group">
+        <label class="form-label" for="signup-username">Player Handle</label>
+        <input class="form-input" type="text" id="signup-username" placeholder="enter username" required minlength="3" maxlength="20" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="signup-email">Email</label>
+        <input class="form-input" type="email" id="signup-email" placeholder="player@nexplay.gg" required autocomplete="email" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="signup-password">Password</label>
+        <input class="form-input" type="password" id="signup-password" placeholder="min 6 characters" required minlength="6" autocomplete="new-password" />
+      </div>
+      <button class="btn-primary" type="submit">Create Account</button>
+    </form>
+  </div>
+</div>
+
+
+<!-- ================================================================
+     APP SHELL
+     ================================================================ -->
+<div id="app-shell" class="hidden">
+
+  <!-- Header -->
+  <header id="app-header">
+    <!-- Logo -->
+    <div class="header-logo">
+      <div class="header-logo-icon">🎮</div>
+      NexPlay
+    </div>
+
+    <!-- Active system notice -->
+    <div id="header-notice" class="header-notice"></div>
+
+    <!-- Player profile -->
+    <div class="header-profile">
+      <div class="xp-bar-wrap">
+        <div class="xp-bar-labels">
+          <span id="xp-current">0 XP</span>
+          <span id="xp-next">LVL 2 @ 100</span>
+        </div>
+        <div class="xp-bar-track">
+          <div id="xp-fill" class="xp-bar-fill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="profile-meta">
+        <div class="profile-name">
+          <span id="profile-username">Player</span>
+          <span id="level-badge" class="profile-level-badge">LVL 1</span>
+        </div>
+        <div class="profile-pid" id="profile-pid">#00000</div>
+      </div>
+
+      <div id="profile-avatar" class="profile-avatar">P</div>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="header-actions">
+      <button id="admin-btn" class="btn-icon admin-btn hidden" title="Admin Panel">⚡</button>
+      <button id="btn-logout" class="btn-logout">Logout</button>
+    </div>
+  </header>
+
+  <!-- Body -->
+  <div id="app-body">
+
+    <!-- Lobby -->
+    <main id="lobby">
+      <div class="lobby-scroll">
+
+        <!-- Online Players Strip -->
+        <div class="lobby-section-title">Live Lobby</div>
+        <div id="online-strip" class="online-strip">
+          <div class="online-dot"></div>
+          <span style="font-size:12px;color:var(--text-muted)">Connecting…</span>
+        </div>
+
+        <!-- Games Grid -->
+        <div class="lobby-section-title" style="margin-top:24px">Game Arcade</div>
+        <div id="game-grid" class="game-grid"></div>
+
+      </div>
+    </main>
+
+    <!-- Chat Sidebar -->
+    <aside id="chat-panel">
+      <div class="chat-header">
+        <div class="chat-status-dot"></div>
+        Global Chat
+      </div>
+      <div id="chat-messages" class="chat-messages">
+        <div class="chat-system-msg">Welcome to NexPlay — say hello! 👋</div>
+      </div>
+      <div class="chat-input-area">
+        <input
+          type="text"
+          id="chat-input"
+          class="chat-input"
+          placeholder="Send a message…"
+          maxlength="200"
+          autocomplete="off"
+        />
+        <button id="chat-send-btn" class="btn-chat-send" title="Send">➤</button>
+      </div>
+    </aside>
+
+  </div><!-- /app-body -->
+</div><!-- /app-shell -->
+
+
+<!-- ================================================================
+     GAME VIEWPORT
+     ================================================================ -->
+<div id="game-viewport" class="hidden">
+  <div class="viewport-header">
+    <button id="btn-back-lobby" class="btn-back-lobby">← Back to Lobby</button>
+    <span id="viewport-game-title" class="viewport-game-title"></span>
+    <div id="viewport-xp-toast" class="viewport-xp-toast"></div>
+  </div>
+  <div class="viewport-frame-wrap">
+    <iframe
+      id="game-frame"
+      src="about:blank"
+      title="Game"
+      allow="autoplay"
+      sandbox="allow-scripts allow-same-origin allow-forms"
+    ></iframe>
+  </div>
+</div>
+
+
+<!-- ================================================================
+     ADMIN PANEL MODAL
+     ================================================================ -->
+<div id="admin-modal-overlay" class="modal-overlay hidden">
+  <div class="admin-modal">
+    <div class="admin-modal-header">
+      <div class="admin-modal-title">
+        <span>⚡</span> Admin Control Panel
+      </div>
+      <button id="admin-close-btn" class="admin-close-btn">✕</button>
+    </div>
+    <div class="admin-modal-body">
+
+      <!-- System Notices -->
+      <div>
+        <div class="admin-section-label">Global System Notice</div>
+        <div class="admin-notice-row">
+          <input
+            type="text"
+            id="admin-notice-msg"
+            class="admin-notice-input"
+            placeholder="Broadcast a message to all players…"
+            maxlength="200"
+          />
+          <button id="admin-post-btn" class="btn-admin-post">Post</button>
+          <button id="admin-clear-notices-btn" class="btn-admin-clear">Clear</button>
+        </div>
+      </div>
+
+      <!-- User Management -->
+      <div>
+        <div class="admin-section-label">Player Management</div>
+        <div id="admin-user-list" class="user-list">
+          <div style="color:var(--text-muted);font-size:12px">Open panel to load users.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ================================================================
+     LEVEL-UP TOAST
+     ================================================================ -->
+<div id="levelup-toast" class="levelup-toast">
+  <div class="levelup-icon">⬆️</div>
+  <div>
+    <div id="levelup-level" class="levelup-text-main">LEVEL UP!</div>
+    <div id="levelup-sub" class="levelup-text-sub"></div>
+  </div>
+</div>
+
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/nexplay.config.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>
